@@ -1,15 +1,17 @@
-<?php 
+<?php
+
 /**
  * Contrôleur de la partie admin.
  */
- 
-class AdminController {
+
+class AdminController
+{
 
     /**
      * Affiche la page d'administration.
      * @return void
      */
-    public function showAdmin() : void
+    public function showAdmin(): void
     {
         // On vérifie que l'utilisateur est connecté.
         $this->checkIfUserIsConnected();
@@ -29,7 +31,7 @@ class AdminController {
      * Vérifie que l'utilisateur est connecté.
      * @return void
      */
-    private function checkIfUserIsConnected() : void
+    private function checkIfUserIsConnected(): void
     {
         // On vérifie que l'utilisateur est connecté.
         if (!isset($_SESSION['user'])) {
@@ -41,7 +43,7 @@ class AdminController {
      * Affichage du formulaire de connexion.
      * @return void
      */
-    public function displayConnectionForm() : void 
+    public function displayConnectionForm(): void
     {
         $view = new View("Connexion");
         $view->render("connectionForm");
@@ -51,7 +53,7 @@ class AdminController {
      * Connexion de l'utilisateur.
      * @return void
      */
-    public function connectUser() : void 
+    public function connectUser(): void
     {
         // On récupère les données du formulaire.
         $login = Utils::request("login");
@@ -87,7 +89,7 @@ class AdminController {
      * Déconnexion de l'utilisateur.
      * @return void
      */
-    public function disconnectUser() : void 
+    public function disconnectUser(): void
     {
         // On déconnecte l'utilisateur.
         unset($_SESSION['user']);
@@ -100,7 +102,7 @@ class AdminController {
      * Affichage du formulaire d'ajout d'un article.
      * @return void
      */
-    public function showUpdateArticleForm() : void 
+    public function showUpdateArticleForm(): void
     {
         $this->checkIfUserIsConnected();
 
@@ -128,7 +130,7 @@ class AdminController {
      * On sait si un article est ajouté car l'id vaut -1.
      * @return void
      */
-    public function updateArticle() : void 
+    public function updateArticle(): void
     {
         $this->checkIfUserIsConnected();
 
@@ -163,7 +165,7 @@ class AdminController {
      * Suppression d'un article.
      * @return void
      */
-    public function deleteArticle() : void
+    public function deleteArticle(): void
     {
         $this->checkIfUserIsConnected();
 
@@ -172,7 +174,89 @@ class AdminController {
         // On supprime l'article.
         $articleManager = new ArticleManager();
         $articleManager->deleteArticle($id);
-       
+
+        // On redirige vers la page d'administration.
+        Utils::redirect("admin");
+    }
+
+    /**
+     * Affiche la page d'administration.
+     * @return void
+     */
+    public function monitoring(): void
+    {
+        // On vérifie que l'utilisateur est connecté.
+        $this->checkIfUserIsConnected();
+
+        $sort = $_GET['sort'] ?? 'title';
+        $order = $_GET['order'] ?? 'asc';
+
+        // On récupère les articles.
+        $articleManager = new ArticleManager();
+        $articles = $articleManager->getAllArticles();
+
+        usort($articles, function ($a, $b) use ($sort, $order) {
+            $getter = 'get' . ucfirst($sort);
+
+            if (!method_exists($a, $getter)) {
+                return 0;
+            }
+
+            $valA = $a->$getter();
+            $valB = $b->$getter();
+
+            if ($valA == $valB) return 0;
+
+            if ($order === 'asc') {
+                return $valA < $valB ? -1 : 1;
+            } else {
+                return $valA > $valB ? -1 : 1;
+            }
+        });
+
+        // On affiche la page d'administration.
+        $view = new View("Administration");
+        $view->render("monitoring", [
+            'articles' => $articles
+        ]);
+    }
+
+    /**
+     * Affiche la page d'administration.
+     * @return void
+     */
+    public function moderateComment(): void
+    {
+        // On vérifie que l'utilisateur est connecté.
+        $this->checkIfUserIsConnected();
+
+        $id = Utils::request("id", -1);
+
+        // On récupère les articles.
+        $commentManager = new CommentManager();
+        $comments = $commentManager->getAllCommentsByArticleId($id);
+
+        // On affiche la page d'administration.
+        $view = new View("Administration");
+        $view->render("commentModeration", [
+            'comments' => $comments
+        ]);
+    }
+
+    /**
+     * Suppression d'un article.
+     * @return void
+     */
+    public function deleteComment(): void
+    {
+        $this->checkIfUserIsConnected();
+
+        $id = Utils::request("id", -1);
+
+        // On supprime le commentaire.
+        $commentManager = new CommentManager();
+        $commentManager->deleteComment($commentManager->getCommentById($id));
+
         // On redirige vers la page d'administration.
         Utils::redirect("admin");
     }

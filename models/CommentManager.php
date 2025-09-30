@@ -10,7 +10,7 @@ class CommentManager extends AbstractEntityManager
      * @param int $idArticle : l'id de l'article.
      * @return array : un tableau d'objets Comment.
      */
-    public function getAllCommentsByArticleId(int $idArticle) : array
+    public function getAllCommentsByArticleId(int $idArticle): array
     {
         $sql = "SELECT * FROM comment WHERE id_article = :idArticle";
         $result = $this->db->query($sql, ['idArticle' => $idArticle]);
@@ -27,7 +27,7 @@ class CommentManager extends AbstractEntityManager
      * @param int $id : l'id du commentaire.
      * @return Comment|null : un objet Comment ou null si le commentaire n'existe pas.
      */
-    public function getCommentById(int $id) : ?Comment
+    public function getCommentById(int $id): ?Comment
     {
         $sql = "SELECT * FROM comment WHERE id = :id";
         $result = $this->db->query($sql, ['id' => $id]);
@@ -43,7 +43,7 @@ class CommentManager extends AbstractEntityManager
      * @param Comment $comment : l'objet Comment à ajouter.
      * @return bool : true si l'ajout a réussi, false sinon.
      */
-    public function addComment(Comment $comment) : bool
+    public function addComment(Comment $comment): bool
     {
         $sql = "INSERT INTO comment (pseudo, content, id_article, date_creation) VALUES (:pseudo, :content, :idArticle, NOW())";
         $result = $this->db->query($sql, [
@@ -51,6 +51,9 @@ class CommentManager extends AbstractEntityManager
             'content' => $comment->getContent(),
             'idArticle' => $comment->getIdArticle()
         ]);
+
+        $this->updateCommentNumber($comment->getIdArticle(), 1);
+
         return $result->rowCount() > 0;
     }
 
@@ -59,11 +62,28 @@ class CommentManager extends AbstractEntityManager
      * @param Comment $comment : l'objet Comment à supprimer.
      * @return bool : true si la suppression a réussi, false sinon.
      */
-    public function deleteComment(Comment $comment) : bool
+    public function deleteComment(Comment $comment): bool
     {
         $sql = "DELETE FROM comment WHERE id = :id";
         $result = $this->db->query($sql, ['id' => $comment->getId()]);
+
+        $this->updateCommentNumber($comment->getIdArticle(), -1);
+
         return $result->rowCount() > 0;
     }
 
+    /**
+     * Ajouter une vue à un article
+     * @param int $id : l'id de l'article à modifier
+     * @param int $view : le nombre actuelle de vue de l'article
+     * @return void
+     */
+    public function updateCommentNumber(int $id, int $value): void
+    {
+        $sql = "UPDATE article SET comment_number = comment_number + :value WHERE id = :id";
+        $this->db->query($sql, [
+            'id' => $id,
+            'value' => $value
+        ]);
+    }
 }
